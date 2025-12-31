@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel 快捷鍵神助攻</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .key-badge {
+            box-shadow: 0 2px 0 #cbd5e1;
+            transition: all 0.1s;
+        }
+        .key-badge:active {
+            transform: translateY(2px);
+            box-shadow: 0 0 0 #cbd5e1;
+        }
+        /* Custom scrollbar for better look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        .form-input {
+            transition: all 0.2s;
+        }
+        .form-input:focus {
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- Data: Initial Excel Shortcuts Database ---
+        const INITIAL_DB = [
+            // 1. 基礎操作 (Basic)
+            { id: 1, category: "基礎操作", action: "複製", keywords: ["copy", "duplicate", "複製"], win: "Ctrl + C", mac: "⌘ + C" },
+            { id: 2, category: "基礎操作", action: "貼上", keywords: ["paste", "貼上"], win: "Ctrl + V", mac: "⌘ + V" },
+            { id: 3, category: "基礎操作", action: "剪下", keywords: ["cut", "移動", "剪下"], win: "Ctrl + X", mac: "⌘ + X" },
+            { id: 4, category: "基礎操作", action: "復原", keywords: ["undo", "後悔", "回復", "復原"], win: "Ctrl + Z", mac: "⌘ + Z" },
+            { id: 5, category: "基礎操作", action: "重做 / 取消復原", keywords: ["redo", "重做"], win: "Ctrl + Y", mac: "⌘ + Y" },
+            { id: 6, category: "基礎操作", action: "儲存檔案", keywords: ["save", "存檔"], win: "Ctrl + S", mac: "⌘ + S" },
+            { id: 7, category: "基礎操作", action: "另存新檔", keywords: ["save as", "另存"], win: "F12", mac: "⌘ + Shift + S" },
+            { id: 8, category: "基礎操作", action: "全選", keywords: ["all", "全部"], win: "Ctrl + A", mac: "⌘ + A" },
+            { id: 9, category: "基礎操作", action: "搜尋", keywords: ["find", "search", "尋找"], win: "Ctrl + F", mac: "⌘ + F" },
+            { id: 10, category: "基礎操作", action: "取代", keywords: ["replace", "替換"], win: "Ctrl + H", mac: "Ctrl + H" },
+            { id: 33, category: "基礎操作", action: "插入超連結", keywords: ["link", "url", "連結"], win: "Ctrl + K", mac: "⌘ + K" },
+            { id: 34, category: "基礎操作", action: "開啟舊檔", keywords: ["open", "開啟"], win: "Ctrl + O", mac: "⌘ + O" },
+            { id: 35, category: "基礎操作", action: "開新檔案", keywords: ["new", "新建"], win: "Ctrl + N", mac: "⌘ + N" },
+            { id: 36, category: "基礎操作", action: "列印", keywords: ["print", "列印"], win: "Ctrl + P", mac: "⌘ + P" },
+            { id: 37, category: "基礎操作", action: "關閉目前活頁簿", keywords: ["close", "關閉"], win: "Ctrl + W", mac: "⌘ + W" },
+
+            // 2. 導航移動 (Navigation)
+            { id: 11, category: "導航移動", action: "移至 A1 (開頭)", keywords: ["home", "start", "頂端"], win: "Ctrl + Home", mac: "Fn + Ctrl + ←" },
+            { id: 12, category: "導航移動", action: "移至資料尾端", keywords: ["end", "bottom", "最後"], win: "Ctrl + End", mac: "Fn + Ctrl + →" },
+            { id: 13, category: "導航移動", action: "移至邊緣 (快速跳轉)", keywords: ["jump", "edge", "跳"], win: "Ctrl + 方向鍵", mac: "⌘ + 方向鍵" },
+            { id: 14, category: "導航移動", action: "切換工作表 (下一個)", keywords: ["sheet", "next", "切換"], win: "Ctrl + PageDown", mac: "Option + →" },
+            { id: 15, category: "導航移動", action: "切換工作表 (上一個)", keywords: ["sheet", "prev", "切換"], win: "Ctrl + PageUp", mac: "Option + ←" },
+            { id: 38, category: "導航移動", action: "移至列首", keywords: ["row start", "最前"], win: "Home", mac: "Fn + ←" },
+            { id: 39, category: "導航移動", action: "向下捲動一頁", keywords: ["page down", "下一頁"], win: "PageDown", mac: "Fn + ↓" },
+            { id: 40, category: "導航移動", action: "向上捲動一頁", keywords: ["page up", "上一頁"], win: "PageUp", mac: "Fn + ↑" },
+            { id: 41, category: "導航移動", action: "切換視窗 (Alt-Tab)", keywords: ["switch", "window", "視窗"], win: "Alt + Tab", mac: "⌘ + Tab" },
+
+            // 3. 選取與群組 (Selection & Grouping)
+            { id: 42, category: "選取與群組", action: "選取整列 (Row)", keywords: ["select row", "整列"], win: "Shift + Space", mac: "Shift + Space" },
+            { id: 43, category: "選取與群組", action: "選取整欄 (Column)", keywords: ["select column", "整欄"], win: "Ctrl + Space", mac: "Ctrl + Space" },
+            { id: 44, category: "選取與群組", action: "選取至資料開頭", keywords: ["select start", "選取"], win: "Ctrl + Shift + Home", mac: "⌘ + Shift + ↑" },
+            { id: 45, category: "選取與群組", action: "選取至資料結尾", keywords: ["select end", "選取"], win: "Ctrl + Shift + End", mac: "⌘ + Shift + ↓" },
+            { id: 46, category: "選取與群組", action: "擴大選取範圍", keywords: ["expand", "擴大"], win: "Shift + 方向鍵", mac: "Shift + 方向鍵" },
+            { id: 47, category: "選取與群組", action: "建立群組 (Group)", keywords: ["group", "群組", "縮放"], win: "Alt + Shift + →", mac: "⌘ + Shift + K" },
+            { id: 48, category: "選取與群組", action: "取消群組 (Ungroup)", keywords: ["ungroup", "取消群組"], win: "Alt + Shift + ←", mac: "⌘ + Shift + J" },
+
+            // 4. 格式設定 (Formatting)
+            { id: 16, category: "格式設定", action: "儲存格格式設定", keywords: ["format", "cell", "格式"], win: "Ctrl + 1", mac: "⌘ + 1" },
+            { id: 17, category: "格式設定", action: "粗體", keywords: ["bold", "加粗"], win: "Ctrl + B", mac: "⌘ + B" },
+            { id: 18, category: "格式設定", action: "加上外框線", keywords: ["border", "框線"], win: "Ctrl + Shift + &", mac: "⌘ + Option + 0" },
+            { id: 49, category: "格式設定", action: "移除外框線", keywords: ["remove border", "無框線"], win: "Ctrl + Shift + _", mac: "⌘ + Option + _" },
+            { id: 19, category: "格式設定", action: "數字格式 (含千分位)", keywords: ["number", "數字", "逗號"], win: "Ctrl + Shift + !", mac: "Ctrl + Shift + !" },
+            { id: 20, category: "格式設定", action: "貨幣格式", keywords: ["currency", "money", "錢"], win: "Ctrl + Shift + $", mac: "Ctrl + Shift + $" },
+            { id: 21, category: "格式設定", action: "百分比格式", keywords: ["percent", "%"], win: "Ctrl + Shift + %", mac: "Ctrl + Shift + %" },
+            { id: 50, category: "格式設定", action: "日期格式 (日-月-年)", keywords: ["date format", "日期"], win: "Ctrl + Shift + #", mac: "Ctrl + Shift + #" },
+            { id: 51, category: "格式設定", action: "時間格式 (時:分 AM/PM)", keywords: ["time format", "時間"], win: "Ctrl + Shift + @", mac: "Ctrl + Shift + @" },
+            { id: 52, category: "格式設定", action: "科學記號格式", keywords: ["scientific", "科學"], win: "Ctrl + Shift + ^", mac: "Ctrl + Shift + ^" },
+            { id: 53, category: "格式設定", action: "斜體", keywords: ["italic", "斜體"], win: "Ctrl + I", mac: "⌘ + I" },
+            { id: 54, category: "格式設定", action: "底線", keywords: ["underline", "底線"], win: "Ctrl + U", mac: "⌘ + U" },
+            { id: 55, category: "格式設定", action: "刪除線", keywords: ["strikethrough", "刪除線"], win: "Ctrl + 5", mac: "⌘ + Shift + X" },
+
+            // 5. 資料編輯 (Data Editing)
+            { id: 22, category: "資料編輯", action: "編輯儲存格", keywords: ["edit", "修改"], win: "F2", mac: "Ctrl + U" },
+            { id: 23, category: "資料編輯", action: "同儲存格內換行", keywords: ["break", "new line", "換行"], win: "Alt + Enter", mac: "Option + Enter" },
+            { id: 24, category: "資料編輯", action: "向下填滿", keywords: ["fill down", "複製上格"], win: "Ctrl + D", mac: "Ctrl + D" },
+            { id: 56, category: "資料編輯", action: "向右填滿", keywords: ["fill right", "複製左格"], win: "Ctrl + R", mac: "Ctrl + R" },
+            { id: 25, category: "資料編輯", action: "輸入目前日期", keywords: ["date", "today", "日期"], win: "Ctrl + ;", mac: "Ctrl + ;" },
+            { id: 57, category: "資料編輯", action: "輸入目前時間", keywords: ["time", "now", "時間"], win: "Ctrl + Shift + ;", mac: "⌘ + ;" },
+            { id: 26, category: "資料編輯", action: "插入/刪除 列或欄", keywords: ["insert", "delete", "插入", "刪除"], win: "Ctrl + +/-", mac: "Ctrl + +/-" },
+            { id: 27, category: "資料編輯", action: "選取可見儲存格", keywords: ["visible", "filter", "篩選複製"], win: "Alt + ;", mac: "⌘ + Shift + Z" },
+            { id: 58, category: "資料編輯", action: "隱藏選取列", keywords: ["hide row", "隱藏列"], win: "Ctrl + 9", mac: "Ctrl + 9" },
+            { id: 59, category: "資料編輯", action: "隱藏選取欄", keywords: ["hide column", "隱藏欄"], win: "Ctrl + 0", mac: "Ctrl + 0" },
+            { id: 60, category: "資料編輯", action: "取消隱藏列", keywords: ["unhide", "取消隱藏"], win: "Ctrl + Shift + 9", mac: "Ctrl + Shift + 9" },
+            { id: 61, category: "資料編輯", action: "貼上值 (選擇性貼上)", keywords: ["paste value", "數值"], win: "Alt+H+V+V (或 Menu)", mac: "⌘ + Ctrl + V" },
+
+            // 6. 公式與進階 (Formulas & Advanced)
+            { id: 28, category: "公式進階", action: "自動加總 (AutoSum)", keywords: ["sum", "total", "加總"], win: "Alt + =", mac: "⌘ + Shift + T" },
+            { id: 29, category: "公式進階", action: "切換絕對/相對參照 ($)", keywords: ["absolute", "ref", "鎖定", "錢字號"], win: "F4", mac: "⌘ + T (或 F4)" },
+            { id: 30, category: "公式進階", action: "建立表格", keywords: ["table", "表"], win: "Ctrl + T", mac: "⌘ + T" },
+            { id: 31, category: "公式進階", action: "篩選 (Filter)", keywords: ["filter", "篩選"], win: "Ctrl + Shift + L", mac: "⌘ + Shift + F" },
+            { id: 32, category: "公式進階", action: "快速填入 (Flash Fill)", keywords: ["flash", "ai", "智慧填入"], win: "Ctrl + E", mac: "Ctrl + E" },
+            { id: 62, category: "公式進階", action: "顯示/隱藏 公式", keywords: ["show formula", "顯示公式"], win: "Ctrl + `", mac: "Ctrl + `" },
+            { id: 63, category: "公式進階", action: "插入函數", keywords: ["function", "函數"], win: "Shift + F3", mac: "Shift + F3" },
+            { id: 64, category: "公式進階", action: "定義名稱", keywords: ["name", "定義"], win: "Ctrl + F3", mac: "⌘ + F3" },
+            { id: 65, category: "公式進階", action: "重新計算工作表", keywords: ["calc", "計算"], win: "F9", mac: "Fn + F9" },
+            { id: 66, category: "公式進階", action: "插入圖表", keywords: ["chart", "圖表"], win: "Alt + F1", mac: "Fn + Alt + F1" },
+            { id: 67, category: "公式進階", action: "在新分頁插入圖表", keywords: ["chart new", "圖表"], win: "F11", mac: "Fn + F11" },
+
+             // 7. 視窗與檢視 (View & Window)
+            { id: 68, category: "視窗與檢視", action: "切換功能區顯示", keywords: ["ribbon", "選單", "功能表"], win: "Ctrl + F1", mac: "⌘ + Option + R" },
+            { id: 69, category: "視窗與檢視", action: "凍結窗格 (Freeze)", keywords: ["freeze", "凍結"], win: "Alt + W + F", mac: "視窗 > 凍結窗格" },
+            { id: 70, category: "視窗與檢視", action: "最小化視窗", keywords: ["minimize", "最小化"], win: "Ctrl + F9", mac: "⌘ + M" },
+            { id: 71, category: "視窗與檢視", action: "還原視窗大小", keywords: ["restore", "還原"], win: "Ctrl + F10", mac: "⌘ + Option + Z" }
+        ];
+
+        // --- Component: Animated Robot (X-Bot) ---
+        const XBot = ({ state }) => {
+            // state: 'idle', 'searching', 'empty'
+            
+            // Eye styles
+            const eyeBase = "transition-all duration-300 fill-white";
+            const pupilBase = "transition-all duration-300 fill-slate-800";
+
+            return (
+                <svg viewBox="0 0 200 160" className="w-32 h-32 mx-auto drop-shadow-xl">
+                    {/* Antenna */}
+                    <line x1="100" y1="40" x2="100" y2="10" stroke="#107c41" strokeWidth="4" />
+                    <circle cx="100" cy="10" r="6" fill={state === 'searching' ? "#ef4444" : "#107c41"} className={state === 'searching' ? "animate-pulse" : ""} />
+
+                    {/* Head */}
+                    <rect x="40" y="40" width="120" height="100" rx="20" fill="#107c41" />
+                    <rect x="50" y="50" width="100" height="80" rx="15" fill="#185c37" />
+
+                    {/* Screen/Face Area */}
+                    <rect x="60" y="65" width="80" height="50" rx="10" fill="#0f172a" />
+
+                    {/* Eyes Container */}
+                    <g transform={state === 'searching' ? "translate(0, 5)" : "translate(0, 0)"}>
+                        {/* Left Eye */}
+                        <ellipse cx="80" cy="85" rx={state === 'empty' ? "8" : "12"} ry={state === 'empty' ? "4" : "12"} className={eyeBase} />
+                        <circle cx={state === 'searching' ? "80" : "84"} cy={state === 'searching' ? "88" : "85"} r="4" className={pupilBase} />
+
+                        {/* Right Eye */}
+                        <ellipse cx="120" cy="85" rx={state === 'empty' ? "8" : "12"} ry={state === 'empty' ? "4" : "12"} className={eyeBase} />
+                        <circle cx={state === 'searching' ? "120" : "124"} cy={state === 'searching' ? "88" : "85"} r="4" className={pupilBase} />
+                    </g>
+
+                    {/* Mouth */}
+                    {state === 'idle' && (
+                         <path d="M 85 100 Q 100 108 115 100" stroke="white" strokeWidth="3" fill="none" strokeLinecap="round" />
+                    )}
+                    {state === 'searching' && (
+                        <circle cx="100" cy="102" r="4" fill="white" />
+                    )}
+                    {state === 'empty' && (
+                        <path d="M 85 105 Q 100 95 115 105" stroke="white" strokeWidth="3" fill="none" strokeLinecap="round" />
+                    )}
+                </svg>
+            );
+        };
+
+        // --- Component: Shortcut Card ---
+        const ShortcutCard = ({ item }) => {
+            return (
+                <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 hover:shadow-md transition-shadow flex flex-col justify-between h-full">
+                    <div className="mb-3">
+                        <span className="text-xs font-semibold text-green-600 bg-green-50 px-2 py-1 rounded-full">{item.category}</span>
+                        <h3 className="font-bold text-gray-800 text-lg mt-2">{item.action}</h3>
+                    </div>
+                    
+                    <div className="space-y-2 mt-auto">
+                        {/* Windows */}
+                        <div className="flex items-center gap-2 bg-blue-50 p-2 rounded-lg border border-blue-100">
+                            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/windows8/windows8-original.svg" className="w-4 h-4 opacity-60" alt="Win" />
+                            <code className="text-sm font-bold text-blue-800 font-mono tracking-tight">{item.win}</code>
+                        </div>
+                        {/* Mac */}
+                        <div className="flex items-center gap-2 bg-gray-50 p-2 rounded-lg border border-gray-200">
+                             <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/apple/apple-original.svg" className="w-4 h-4 opacity-60" alt="Mac" />
+                            <code className="text-sm font-bold text-gray-700 font-mono tracking-tight">{item.mac}</code>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Component: Add Shortcut Form ---
+        const AddShortcutForm = ({ categories, onAdd }) => {
+            const [formData, setFormData] = useState({
+                category: categories[0] || '基礎操作',
+                newCategory: '',
+                action: '',
+                win: '',
+                mac: '',
+                keywords: ''
+            });
+            const [isCustomCategory, setIsCustomCategory] = useState(false);
+
+            const handleCategoryChange = (e) => {
+                const val = e.target.value;
+                if (val === 'NEW_CATEGORY') {
+                    setIsCustomCategory(true);
+                    setFormData({ ...formData, category: 'NEW_CATEGORY', newCategory: '' });
+                } else {
+                    setIsCustomCategory(false);
+                    setFormData({ ...formData, category: val, newCategory: '' });
+                }
+            };
+
+            // Helper to append symbols to Mac input
+            const appendMacSymbol = (symbol) => {
+                setFormData(prev => {
+                    // Smart append: add " + " if needed
+                    let current = prev.mac;
+                    if (current && !current.endsWith(' ') && !current.endsWith('+')) {
+                        current += ' + ';
+                    }
+                    return { ...prev, mac: current + symbol };
+                });
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                const finalCategory = isCustomCategory ? formData.newCategory.trim() : formData.category;
+                
+                if (!finalCategory || !formData.action || !formData.win) {
+                    alert('請填寫完整資訊 (分類、功能名稱、Windows 快捷鍵為必填)');
+                    return;
+                }
+
+                const newShortcut = {
+                    id: Date.now(),
+                    category: finalCategory,
+                    action: formData.action,
+                    win: formData.win,
+                    mac: formData.mac || formData.win, // Default to Win if Mac empty
+                    keywords: [
+                        ...formData.keywords.split(' ').filter(k => k), // Custom keywords
+                        formData.action, // Action name
+                        finalCategory // Category
+                    ]
+                };
+
+                onAdd(newShortcut);
+                
+                // Reset form
+                setFormData({
+                    category: categories[0] || '基礎操作',
+                    newCategory: '',
+                    action: '',
+                    win: '',
+                    mac: '',
+                    keywords: ''
+                });
+                setIsCustomCategory(false);
+                alert('新增成功！');
+            };
+
+            return (
+                <div className="bg-white rounded-2xl shadow-lg border border-green-100 p-6 sm:p-8 mt-12">
+                    <div className="flex items-center gap-3 mb-6">
+                        <div className="bg-green-100 p-2 rounded-full text-green-600">
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>
+                        </div>
+                        <h2 className="text-xl font-bold text-gray-800">新增你的專屬快捷鍵</h2>
+                    </div>
+
+                    <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {/* Category Selection */}
+                        <div className="md:col-span-2 space-y-2">
+                            <label className="block text-sm font-medium text-gray-700">分類群組</label>
+                            <div className="flex gap-2">
+                                <select 
+                                    value={formData.category} 
+                                    onChange={handleCategoryChange}
+                                    className="form-input flex-1 block w-full rounded-lg border-gray-300 border p-2.5 focus:ring-green-500 focus:border-green-500 bg-gray-50"
+                                >
+                                    {categories.map(cat => (
+                                        <option key={cat} value={cat}>{cat}</option>
+                                    ))}
+                                    <option value="NEW_CATEGORY">+ 新增群組...</option>
+                                </select>
+                                {isCustomCategory && (
+                                    <input 
+                                        type="text" 
+                                        placeholder="輸入新群組名稱"
+                                        value={formData.newCategory}
+                                        onChange={e => setFormData({...formData, newCategory: e.target.value})}
+                                        className="form-input flex-1 block w-full rounded-lg border-gray-300 border p-2.5 focus:ring-green-500 focus:border-green-500"
+                                        autoFocus
+                                    />
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Action Name */}
+                        <div className="space-y-2">
+                            <label className="block text-sm font-medium text-gray-700">功能名稱 (Action)</label>
+                            <input 
+                                type="text" 
+                                placeholder="例如：合併儲存格"
+                                value={formData.action}
+                                onChange={e => setFormData({...formData, action: e.target.value})}
+                                className="form-input block w-full rounded-lg border-gray-300 border p-2.5 focus:ring-green-500 focus:border-green-500"
+                            />
+                        </div>
+
+                        {/* Keywords (Optional) */}
+                        <div className="space-y-2">
+                            <label className="block text-sm font-medium text-gray-700">搜尋關鍵字 (選填)</label>
+                            <input 
+                                type="text" 
+                                placeholder="例如：merge combine (以空白分隔)"
+                                value={formData.keywords}
+                                onChange={e => setFormData({...formData, keywords: e.target.value})}
+                                className="form-input block w-full rounded-lg border-gray-300 border p-2.5 focus:ring-green-500 focus:border-green-500"
+                            />
+                        </div>
+
+                        {/* Windows Shortcut */}
+                        <div className="space-y-2">
+                            <label className="block text-sm font-medium text-gray-700">Windows 按法</label>
+                            <input 
+                                type="text" 
+                                placeholder="例如：Ctrl + M"
+                                value={formData.win}
+                                onChange={e => setFormData({...formData, win: e.target.value})}
+                                className="form-input block w-full rounded-lg border-blue-200 border bg-blue-50 p-2.5 focus:ring-blue-500 focus:border-blue-500 placeholder-blue-300 text-blue-900 font-mono"
+                            />
+                        </div>
+
+                        {/* Mac Shortcut */}
+                        <div className="space-y-2">
+                            <label className="block text-sm font-medium text-gray-700">Mac 按法</label>
+                            <input 
+                                type="text" 
+                                placeholder="例如：⌘ + M (若留空則同 Win)"
+                                value={formData.mac}
+                                onChange={e => setFormData({...formData, mac: e.target.value})}
+                                className="form-input block w-full rounded-lg border-gray-300 border bg-gray-50 p-2.5 focus:ring-gray-500 focus:border-gray-500 font-mono"
+                            />
+                            {/* Symbol Helper Buttons */}
+                            <div className="flex flex-wrap gap-2 items-center pt-2">
+                                <span className="text-xs text-gray-500">快速插入符號：</span>
+                                {['⌘', '⌥', '⇧', '⌃'].map(sym => (
+                                    <button
+                                        key={sym}
+                                        type="button"
+                                        onClick={() => appendMacSymbol(sym)}
+                                        className="px-3 py-1 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 border border-gray-200 rounded-md text-sm text-gray-700 font-mono transition-colors shadow-sm"
+                                        title={`插入 ${sym}`}
+                                    >
+                                        {sym}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="md:col-span-2 pt-2">
+                            <button 
+                                type="submit" 
+                                className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-xl shadow transition-colors flex items-center justify-center gap-2"
+                            >
+                                <span>新增快捷鍵</span>
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            );
+        };
+
+        // --- Main App Component ---
+        const App = () => {
+            const [searchTerm, setSearchTerm] = useState("");
+            const [botState, setBotState] = useState("idle");
+            
+            // Initialize from LocalStorage or Default DB
+            const [allShortcuts, setAllShortcuts] = useState(() => {
+                const saved = localStorage.getItem('excel_shortcuts_v1');
+                if (saved) {
+                    try {
+                        return JSON.parse(saved);
+                    } catch (e) {
+                        console.error("Error parsing saved shortcuts", e);
+                        return INITIAL_DB;
+                    }
+                }
+                return INITIAL_DB;
+            });
+
+            const [displayData, setDisplayData] = useState(allShortcuts);
+
+            // Save to LocalStorage whenever shortcuts change
+            useEffect(() => {
+                localStorage.setItem('excel_shortcuts_v1', JSON.stringify(allShortcuts));
+            }, [allShortcuts]);
+
+            // Filtering Logic
+            useEffect(() => {
+                const term = searchTerm.toLowerCase().trim();
+                
+                if (!term) {
+                    setDisplayData(allShortcuts);
+                    setBotState("idle");
+                    return;
+                }
+
+                setBotState("searching");
+
+                const filtered = allShortcuts.filter(item => {
+                    return (
+                        item.action.toLowerCase().includes(term) ||
+                        item.category.toLowerCase().includes(term) ||
+                        item.win.toLowerCase().includes(term) ||
+                        item.mac.toLowerCase().includes(term) ||
+                        (item.keywords && item.keywords.some(k => k.toLowerCase().includes(term)))
+                    );
+                });
+
+                setDisplayData(filtered);
+
+                if (filtered.length === 0) {
+                    setBotState("empty");
+                }
+            }, [searchTerm, allShortcuts]);
+
+            // Grouping for display
+            const groupedData = useMemo(() => {
+                const groups = {};
+                displayData.forEach(item => {
+                    if (!groups[item.category]) {
+                        groups[item.category] = [];
+                    }
+                    groups[item.category].push(item);
+                });
+                return groups;
+            }, [displayData]);
+
+            // Get unique categories for dropdown
+            const uniqueCategories = useMemo(() => {
+                const cats = new Set(allShortcuts.map(item => item.category));
+                return Array.from(cats);
+            }, [allShortcuts]);
+
+            // Define custom order for categories (known categories first, then others)
+            const baseOrder = [
+                "基礎操作",
+                "導航移動",
+                "選取與群組",
+                "格式設定",
+                "資料編輯",
+                "公式進階",
+                "視窗與檢視"
+            ];
+
+            const sortedCategories = useMemo(() => {
+                 const currentCats = Object.keys(groupedData);
+                 const known = baseOrder.filter(c => currentCats.includes(c));
+                 const unknown = currentCats.filter(c => !baseOrder.includes(c)).sort();
+                 return [...known, ...unknown];
+            }, [groupedData]);
+
+            const handleAddShortcut = (newShortcut) => {
+                setAllShortcuts(prev => [...prev, newShortcut]);
+                // Clear search to show the new item immediately if desired, or keep search
+                setSearchTerm('');
+            };
+
+            return (
+                <div className="min-h-screen pb-12">
+                    {/* Header Section */}
+                    <div className="bg-gradient-to-b from-green-50 to-gray-50 pt-8 pb-12 px-4">
+                        <div className="max-w-2xl mx-auto text-center space-y-4">
+                            
+                            {/* SVG Bot */}
+                            <div className="h-32 mb-4">
+                                <XBot state={botState} />
+                            </div>
+
+                            <h1 className="text-3xl font-extrabold text-gray-800 tracking-tight">
+                                <span className="text-green-600">Excel</span> 快捷鍵查詢小助手
+                            </h1>
+                            <p className="text-gray-500">輸入功能關鍵字，同時掌握 Win / Mac 雙平台秘技</p>
+
+                            {/* Search Bar */}
+                            <div className="relative max-w-lg mx-auto mt-6 group">
+                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <svg className="h-5 w-5 text-gray-400 group-focus-within:text-green-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                </div>
+                                <input
+                                    type="text"
+                                    className="block w-full pl-10 pr-3 py-4 border-2 border-gray-200 rounded-2xl leading-5 bg-white placeholder-gray-400 focus:outline-none focus:border-green-500 focus:ring-4 focus:ring-green-100 transition-all shadow-sm text-lg"
+                                    placeholder="試試搜尋：凍結窗格、圖表、Ctrl + Space..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                                {searchTerm && (
+                                    <button 
+                                        onClick={() => setSearchTerm('')}
+                                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
+                                    >
+                                        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Content Section */}
+                    <div className="max-w-5xl mx-auto px-4 mt-4">
+                        
+                        {displayData.length === 0 && (
+                            <div className="text-center py-12 text-gray-500">
+                                <p className="text-lg">找不到相關快捷鍵 QAQ</p>
+                                <p className="text-sm mt-2">試試換個關鍵字？</p>
+                            </div>
+                        )}
+
+                        {/* Iterate based on sorted order */}
+                        {sortedCategories.map(category => (
+                            <div key={category} className="mb-10">
+                                <div className="flex items-center gap-3 mb-4 border-b border-gray-200 pb-2">
+                                    <h2 className="text-xl font-bold text-gray-700">{category}</h2>
+                                    <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full">{groupedData[category].length}</span>
+                                </div>
+                                
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {groupedData[category].map(item => (
+                                        <ShortcutCard key={item.id} item={item} />
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+
+                        {/* Add New Shortcut Section */}
+                        <AddShortcutForm categories={uniqueCategories} onAdd={handleAddShortcut} />
+
+                    </div>
+
+                    {/* Footer */}
+                    <footer className="text-center text-gray-400 text-sm py-8">
+                        Made with <span className="text-red-400">❤</span> for Excel Users
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
